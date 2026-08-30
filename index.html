@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5b3826">
+<title>Hermes</title>
+<style>
+:root{
+  --ink:#2f231c;--muted:#7d6b5f;--paper:#f7f0df;--paper2:#fffaf0;--terr:#8d4f36;
+  --gold:#c59a4a;--olive:#6b7351;--wine:#6b3e46;--line:#ddcfb8;--shadow:0 12px 35px #2f231c18;
+}
+*{box-sizing:border-box} html,body{margin:0;height:100%;font-family:Georgia,"Times New Roman",serif;background:#ddd1bd;color:var(--ink)}
+body{display:flex;justify-content:center}
+button,input,textarea{font:inherit}
+.app{width:min(100%,620px);height:100dvh;background:var(--paper);display:grid;grid-template-rows:auto 1fr auto;box-shadow:0 0 45px #0002;position:relative;overflow:hidden}
+.topbar{padding:calc(12px + env(safe-area-inset-top)) 16px 10px;background:linear-gradient(180deg,#5b3826,#6c4430);color:#fff6e5;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px #0002;z-index:3}
+.avatar{width:49px;height:49px;border-radius:50%;background:#efe1bf;display:grid;place-items:center;color:#6d432d;font-size:25px;border:2px solid #d9b56c;box-shadow:0 2px 8px #0003}
+.title{flex:1}.title b{display:block;font-size:18px;letter-spacing:.08em}.status{font-size:12px;opacity:.82;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}
+.iconbtn{border:0;background:#ffffff14;color:white;width:38px;height:38px;border-radius:12px;font-size:18px}
+.main{overflow:auto;position:relative;background:
+radial-gradient(circle at 85% 8%,#fff6d91c 0 8%,transparent 9%),
+linear-gradient(180deg,#f7f0df,#efe2cb);transition:background .6s ease}
+.app.night .main{background:
+radial-gradient(circle at 82% 7%,#fff8d955 0 4%,transparent 5%),
+linear-gradient(180deg,#27303f,#4c3d43 52%,#7c604d)}
+.app.night .page:not(#chat) .card,.app.night .page:not(#chat) .offer,.app.night .page:not(#chat) .god{background:#fff9edee}
+.app.night .composer{background:#efe4d5}
+.portraitWrap{position:relative}
+.portraitMood{position:absolute;right:-4px;bottom:-3px;background:#fff8e9;color:#6e4631;border:1px solid #d8b67a;border-radius:999px;width:20px;height:20px;display:grid;place-items:center;font-size:11px}
+.avatar{animation:hermesIdle 3.8s ease-in-out infinite}
+@keyframes hermesIdle{50%{transform:translateY(-2px) rotate(-1deg)}}
+.avatar.busy{animation:hermesDash .7s ease-in-out infinite}
+@keyframes hermesDash{50%{transform:translateX(2px) rotate(4deg)}}
+.interrupt{display:none;margin:0 0 10px;background:#fff0cf;border:1px solid #d5aa60;border-radius:14px;padding:10px 12px;font-size:13px;box-shadow:var(--shadow)}
+.interrupt.show{display:block}
+.satchelItem{display:flex;align-items:center;gap:10px;background:#fffaf2;border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}
+.satchelIcon{width:36px;height:36px;border-radius:10px;background:#efe1c8;display:grid;place-items:center;font-size:20px}
+.badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#794e38;color:white;font-size:11px;margin-left:4px}
+.notice{position:absolute;top:79px;left:50%;transform:translateX(-50%) translateY(-12px);background:#3b2a22;color:#fff8ec;border:1px solid #a8825d;border-radius:14px;padding:10px 13px;box-shadow:0 10px 24px #0004;opacity:0;pointer-events:none;transition:.28s;z-index:8;max-width:86%;text-align:center;font-size:13px}
+.notice.show{opacity:1;transform:translateX(-50%)}
+.skyline{height:95px;border-radius:18px;background:
+linear-gradient(180deg,#f5cf8c,#f0dfbd 65%,#9e8e74 66%,#7d715f);position:relative;overflow:hidden;margin-bottom:12px;box-shadow:var(--shadow)}
+.app.night .skyline{background:linear-gradient(180deg,#1f2940,#39435d 62%,#615653 63%,#51463f)}
+.skyline:before{content:"";position:absolute;left:10%;bottom:18px;width:80%;height:34px;background:linear-gradient(90deg,transparent 0 4%,#f0e3ca 4% 9%,transparent 9% 12%,#ead8ba 12% 18%,transparent 18% 23%,#f0e3ca 23% 30%,transparent 30% 35%,#ead8ba 35% 44%,transparent 44% 50%,#f0e3ca 50% 57%,transparent 57% 62%,#ead8ba 62% 70%,transparent 70% 77%,#f0e3ca 77% 84%,transparent 84%);opacity:.72}
+.app.night .skyline:after{content:"✦  ·   ✧   ·  ✦    ·   ✧";position:absolute;color:#fff8dc;top:12px;left:16px;letter-spacing:8px;font-size:12px;opacity:.8}
+
+.page{display:none;min-height:100%;padding:16px 14px 24px}.page.active{display:block}
+.chatlog{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.bubble{max-width:86%;padding:11px 13px;border-radius:18px;line-height:1.42;font-size:15px;box-shadow:0 3px 10px #0000000d;white-space:pre-wrap}
+.user{align-self:flex-end;background:#78503b;color:white;border-bottom-right-radius:5px}
+.hermes{align-self:flex-start;background:var(--paper2);border:1px solid var(--line);border-bottom-left-radius:5px}
+.meta{font-size:11px;color:var(--muted);margin:0 4px}
+.typing{display:none;align-self:flex-start;background:#fff8e9;border:1px solid var(--line);border-radius:18px;padding:10px 14px;color:var(--muted)}
+.typing.show{display:block}.dots span{animation:b 1.1s infinite;display:inline-block}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes b{50%{transform:translateY(-3px)}}
+.composer{background:#f3ead8;border-top:1px solid var(--line);padding:9px 10px calc(9px + env(safe-area-inset-bottom));z-index:4}
+.actions{display:flex;gap:7px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}.actions::-webkit-scrollbar{display:none}
+.pill{border:1px solid #cdbb9d;background:#fff9eb;border-radius:999px;padding:7px 10px;white-space:nowrap;color:#5b3826;font-size:13px}
+.entry{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;max-height:120px;min-height:43px;border:1px solid #cdbb9d;border-radius:18px;background:#fffaf0;padding:11px 13px;outline:none;color:var(--ink)}
+.send{width:45px;height:43px;border:0;border-radius:16px;background:var(--terr);color:#fff;font-size:20px}
+.nav{display:flex;justify-content:space-around;margin-top:8px;border-top:1px solid #e1d4bf;padding-top:7px}
+.navbtn{border:0;background:transparent;color:#6f6259;font-size:11px;display:grid;gap:2px;place-items:center;min-width:58px}.navbtn span{font-size:18px}.navbtn.active{color:var(--terr);font-weight:bold}
+.card{background:#fff9ed;border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.card h3{margin:0 0 8px;color:#643e2d;font-size:16px}.small{font-size:13px;color:var(--muted);line-height:1.45}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{background:#f5ead3;border-radius:14px;padding:10px}.stat b{display:block;font-size:12px;color:#755946}.stat span{font-size:14px}
+.meter{height:7px;border-radius:99px;background:#e5d7bf;overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:#9a6847;border-radius:99px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.offer,.giftCard,.god{border:1px solid var(--line);background:#fffdf7;border-radius:15px;padding:12px}
+.offer{font-size:14px;text-align:center}.offer button{margin-top:7px;border:0;background:#76513e;color:white;border-radius:10px;padding:6px 9px}
+.tag{display:inline-block;background:#efe1c8;padding:4px 8px;border-radius:999px;font-size:11px;margin:3px;color:#6e523f}
+.memory{border-left:3px solid #c69c56;padding:7px 10px;margin:8px 0;background:#fffaf2;border-radius:0 10px 10px 0;font-size:14px}
+.empty{color:#8c7a6c;text-align:center;padding:22px 6px;font-style:italic}
+.hero{background:linear-gradient(145deg,#6c4430,#493026);color:#fff7e6;border-radius:22px;padding:18px;margin-bottom:12px;box-shadow:var(--shadow)}
+.hero .big{font-size:23px}.hero p{opacity:.86;font-size:13px;margin:7px 0 0}
+.sit{display:grid;place-items:center;min-height:58vh;text-align:center}.sit button{border:0;background:#694633;color:#fff8ea;border-radius:18px;padding:13px 17px}.breath{font-size:48px;animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-7px)}}
+.toast{position:absolute;left:50%;bottom:116px;transform:translateX(-50%) translateY(20px);background:#34261f;color:white;padding:9px 12px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:9;font-size:13px}.toast.show{opacity:1;transform:translateX(-50%)}
+.settings label{display:block;font-size:13px;margin:10px 0 4px;color:#6f5d51}.settings input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fffdf7}
+.danger{border:1px solid #b6857b!important;color:#8b3f34!important;background:#fff4f0!important}
+@media(max-width:420px){.page{padding-left:11px;padding-right:11px}.bubble{max-width:91%}.grid{grid-template-columns:1fr 1fr}.status{max-width:230px}}
+
+.lifeWrap{display:grid;gap:10px}
+.lifeHud{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.lifeHud .where{font-size:13px;color:#6f5c4f}
+.lifeCanvas{position:relative;width:100%;aspect-ratio:1.18/1;border-radius:20px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#ccb996;touch-action:none}
+.tile{position:absolute;width:10%;height:10%;display:grid;place-items:center;font-size:18px;user-select:none}
+.floor{position:absolute;inset:0;background:
+linear-gradient(90deg,#d9c6a2 1px,transparent 1px),
+linear-gradient(#d9c6a2 1px,transparent 1px),#efe1c5;background-size:10% 10%}
+.wallTop,.wallLeft,.wallRight,.wallBottom{position:absolute;background:#80624f}
+.wallTop{left:0;right:0;top:0;height:5%}.wallBottom{left:0;right:0;bottom:0;height:5%}
+.wallLeft{left:0;top:0;bottom:0;width:5%}.wallRight{right:0;top:0;bottom:0;width:5%}
+.player,.npc{position:absolute;width:8.5%;height:8.5%;border-radius:50%;display:grid;place-items:center;font-size:23px;transition:left .12s linear,top .12s linear;filter:drop-shadow(0 3px 2px #0002)}
+.player{background:#fff4d7;border:2px solid #9a7048;z-index:6}
+.npc{background:#e8d4ac;border:2px solid #8b6546;z-index:5}
+.obj{position:absolute;display:grid;place-items:center;font-size:23px;filter:drop-shadow(0 2px 1px #0002)}
+.lifeControls{display:grid;grid-template-columns:repeat(3,52px);justify-content:center;gap:6px}
+.lifeControls button{height:46px;border:1px solid #cdbb9d;border-radius:14px;background:#fff9eb;color:#5b3826;font-size:20px}
+.lifeControls button:nth-child(1){grid-column:2}.lifeControls button:nth-child(2){grid-column:1;grid-row:2}.lifeControls button:nth-child(3){grid-column:2;grid-row:2}.lifeControls button:nth-child(4){grid-column:3;grid-row:2}
+.lifeActions{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.lifeActions button{border:1px solid #cdbb9d;background:#fff9eb;border-radius:999px;padding:8px 11px;white-space:nowrap;color:#5b3826}
+.quest{background:#fff8e8;border:1px solid #d7c3a3;border-radius:14px;padding:10px;margin:8px 0;font-size:13px}
+.quest.done{opacity:.6;text-decoration:line-through}
+.roomTitle{font-size:20px;margin-bottom:3px}.roomDesc{font-size:13px;color:#766459;line-height:1.4}
+.timeChip{background:#6b4533;color:#fff7e9;border-radius:999px;padding:6px 9px;font-size:12px}
+.dialogueBox{background:#fffaf0;border:1px solid var(--line);border-radius:16px;padding:11px 12px;min-height:52px;font-size:14px;line-height:1.4}
+.lifeTabIcon{font-size:18px}
+@media(max-width:420px){.lifeCanvas{aspect-ratio:1/1}.tile{font-size:16px}}
+
+.routineStrip{display:flex;gap:7px;overflow-x:auto;padding:2px 0 5px}
+.routineChip{background:#efe2c9;border:1px solid #d5c09f;border-radius:999px;padding:6px 9px;font-size:11px;white-space:nowrap}
+.routineChip.now{background:#6e4936;color:white;border-color:#6e4936}
+.wardrobe{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cloth{border:1px solid var(--line);background:#fffaf2;border-radius:13px;padding:9px;text-align:center;font-size:12px}
+.cloth button{margin-top:5px;border:0;border-radius:9px;padding:5px 7px;background:#76513e;color:white}
+.marketRow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #eadcc6;padding:9px 0}
+.marketRow:last-child{border-bottom:0}
+.coin{font-size:12px;color:#76513e}
+.npcLabel{position:absolute;font-size:9px;background:#fff9e9d9;border-radius:6px;padding:1px 4px;transform:translate(-10%,-105%);z-index:7;white-space:nowrap}
+.lifeEvent{background:#f8edda;border-left:3px solid #b18b4f;padding:8px 10px;border-radius:0 10px 10px 0;margin:7px 0;font-size:12px}
+
+.worldMap{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.placeCard{border:1px solid var(--line);background:#fffaf2;border-radius:15px;padding:11px;text-align:left}
+.placeCard b{display:block;margin-bottom:3px}.placeCard button{margin-top:7px;border:0;background:#76513e;color:white;border-radius:10px;padding:6px 8px}
+.travelLog{font-size:12px;border-left:3px solid #a8844f;padding:7px 9px;margin:6px 0;background:#fffaf2;border-radius:0 9px 9px 0}
+.forageGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.forage{border:1px solid var(--line);border-radius:12px;background:#fffdf7;padding:9px;text-align:center;font-size:12px}
+.homeBtn{width:100%;border:0;background:#60402f;color:#fff8e9;border-radius:14px;padding:10px;margin-top:8px}
+
+.kitchenBoard{background:#6d4b37;border-radius:18px;padding:12px;color:#fff7e9;box-shadow:var(--shadow)}
+.recipeRow{display:flex;gap:8px;overflow-x:auto;padding:7px 0}
+.recipeBtn{border:1px solid #cdbb9d;background:#fff9eb;border-radius:12px;padding:8px 10px;white-space:nowrap;color:#5b3826}
+.cookStation{background:#fff8e9;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:8px}
+.cookStep{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#f3e6ce;margin:7px 0}
+.cookStep.done{opacity:.55;text-decoration:line-through}
+.cookStep button{margin-left:auto;border:0;background:#76513e;color:white;border-radius:9px;padding:6px 8px}
+.workScene{background:linear-gradient(180deg,#f6e5bd,#dfc494);border:1px solid #c7a879;border-radius:18px;padding:14px;min-height:190px;position:relative;overflow:hidden}
+.workHermes{font-size:48px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);animation:workBob 1.8s ease-in-out infinite}
+@keyframes workBob{50%{transform:translate(-50%,-54%)}}
+.workPaper{position:absolute;font-size:24px;animation:paperDrift 4s ease-in-out infinite}
+@keyframes paperDrift{50%{transform:translateX(9px) rotate(5deg)}}
+.kiss{position:absolute;font-size:25px;animation:kissFly 1.8s ease-out forwards;pointer-events:none}
+@keyframes kissFly{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(55px,-65px) scale(1.25)}}
+.workCaption{position:absolute;left:12px;right:12px;bottom:10px;background:#fffaf0e8;border-radius:12px;padding:8px;text-align:center;font-size:12px;color:#5c4435}
+.initiative{background:#fff0cf;border:1px solid #d4ae68;border-radius:15px;padding:11px;margin:8px 0}
+.initiative button{border:0;background:#76513e;color:white;border-radius:9px;padding:6px 8px;margin-top:7px}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot"><div class="notice" id="notice"></div>
+  <header class="topbar">
+    <div class="portraitWrap"><div class="avatar" id="avatar">🪽</div><div class="portraitMood" id="portraitMood">☀️</div></div>
+    <div class="title"><b>HERMES</b><div class="status" id="status">Olympus · looking suspiciously innocent</div></div>
+    <button class="iconbtn" onclick="openPage('profile')" aria-label="Hermes profile">☿</button>
+  </header>
+
+  <main class="main" id="main">
+    <section class="page active" id="chat">
+      <div class="interrupt" id="interrupt"></div><div class="chatlog" id="chatlog"></div>
+      <div class="typing" id="typing"><span class="dots"><span>•</span><span>•</span><span>•</span></span> Hermes is typing</div>
+    </section>
+
+    <section class="page" id="olympus">
+      <div class="skyline"></div>
+      <div class="hero"><div class="big">🏛️ Olympus</div><p>A living little divine world. Hermes' location and business change as you talk.</p></div>
+      <div class="card"><h3>Right now</h3><div id="worldNow"></div></div>
+      <div class="card"><h3>Divine relations</h3><div class="grid" id="gods"></div></div>
+      <div class="card"><h3>Current gossip</h3><div id="gossip" class="small">Nothing scandalous enough to report. Suspicious.</div></div>
+    </section>
+
+    <section class="page" id="gifts">
+      <div class="hero"><div class="big">🎁 Hermes' Gifts</div><p>Small things from roads, markets, harbours and journeys.</p></div>
+      <div id="giftList"></div>
+    </section>
+
+    <section class="page" id="memories">
+      <div class="hero"><div class="big">📜 Hermes' Memory</div><p>Things he has actually learned and kept.</p></div>
+      <div class="card"><h3>Things Hermes knows</h3><div id="memoryList"></div></div>
+      <div class="card"><h3>Relationship</h3><div id="relationship"></div></div>
+    </section>
+
+    <section class="page" id="profile">
+      <div class="hero"><div class="big">🪽 Hermes</div><p>Messenger · traveller · thief · guide · professional nuisance</p></div>
+      <div class="card"><h3>Current state</h3><div id="profileState"></div></div>
+      <div class="card"><h3>Hermes’ satchel <span class="badge" id="satchelCount">0</span></h3><div id="satchelList"></div></div>
+      <div class="card"><h3>Offering tray</h3><div class="grid" id="offerings"></div></div>
+      <div class="card settings">
+        <h3>Your little corner of the app</h3>
+        <label>Your name or nickname</label><input id="userName" placeholder="What Hermes calls you">
+        <label>Hermes' preferred endearment for you</label><input id="endearment" placeholder="Optional">
+        <button class="pill" style="margin-top:10px" onclick="saveProfile()">Save</button>
+        <button class="pill danger" style="margin-top:10px" onclick="resetApp()">Reset all memories</button>
+      </div>
+    </section>
+
+
+
+    <section class="page" id="world">
+      <div class="hero"><div class="big">🛤️ Roads Below Olympus</div><p>Go out with Hermes, wander, collect little things, meet people, and come home when the light goes.</p></div>
+      <div class="card"><h3>Where are we?</h3><div id="travelHere" class="small"></div></div>
+      <div class="card"><h3>Go somewhere</h3><div class="worldMap" id="worldMap"></div></div>
+      <div class="card"><h3>Look around</h3><div class="forageGrid" id="forageGrid"></div></div>
+      <div class="card"><h3>Travel diary</h3><div id="travelLog"></div></div>
+      <button class="homeBtn" onclick="goHome()">🏛️ Go home to Olympus</button>
+    </section>
+
+    <section class="page" id="life">
+      <div class="lifeWrap">
+        <div class="lifeHud">
+          <div><div class="roomTitle" id="roomTitle">Hermes’ Room</div><div class="roomDesc" id="roomDesc"></div></div>
+          <div class="timeChip" id="lifeTime">Morning</div>
+        </div>
+        <div class="lifeCanvas" id="lifeCanvas">
+          <div class="floor"></div>
+          <div class="wallTop"></div><div class="wallLeft"></div><div class="wallRight"></div><div class="wallBottom"></div>
+          <div class="player" id="player">🧍</div>
+          <div class="npc" id="hermesNpc">🪽</div>
+        </div>
+        <div class="dialogueBox" id="lifeDialogue">Hermes is nearby, pretending not to watch what you’re doing.</div>
+        <div class="lifeActions">
+          <button onclick="lifeInteract()">✨ Interact</button>
+          <button onclick="lifeTalk()">💬 Talk to Hermes</button>
+          <button onclick="lifeSit()">🪑 Sit</button>
+          <button onclick="lifeErrand()">📜 Errand</button>
+          <button onclick="lifeChangeRoom()">🚪 Next room</button>
+        </div>
+        <div class="lifeControls">
+          <button onclick="movePlayer(0,-1)">↑</button>
+          <button onclick="movePlayer(-1,0)">←</button>
+          <button onclick="movePlayer(0,1)">↓</button>
+          <button onclick="movePlayer(1,0)">→</button>
+        </div>
+        <div class="card" id="hermesInitiativeCard"><h3>🪽 Hermes wants something</h3><div id="initiativeBox"></div></div>
+        <div class="card"><h3>🍯 Kitchen</h3><div class="recipeRow" id="recipeRow"></div><div id="cookArea"></div></div>
+        <div class="card"><h3>📜 Hermes at work</h3>
+          <div class="workScene" id="workScene">
+            <span class="workPaper" style="left:16%;top:24%">📜</span>
+            <span class="workPaper" style="right:17%;top:30%;animation-delay:.8s">🪶</span>
+            <div class="workHermes">🪽</div>
+            <div class="workCaption" id="workCaption">Hermes is sorting correspondence.</div>
+          </div>
+          <div class="lifeActions" style="margin-top:8px">
+            <button onclick="observeHermes()">👀 Watch quietly</button>
+            <button onclick="distractHermes()">💋 Distract him</button>
+          </div>
+        </div>
+        <div class="card"><h3>Today</h3><div class="routineStrip" id="routineStrip"></div><div id="lifeEvents"></div></div>
+        <div class="card"><h3>Little errands</h3><div id="questList"></div></div>
+        <div class="card"><h3>Your things</h3><div class="wardrobe" id="wardrobe"></div><div id="personalInventory" class="small" style="margin-top:10px"></div></div>
+        <div class="card"><h3>Market purse</h3><div class="small">Coins: <b id="coins">0</b></div><div id="market"></div></div>
+      </div>
+    </section>
+
+    <section class="page" id="sit">
+      <div class="sit"><div>
+        <div class="breath">🔥</div>
+        <h2>Sit with Hermes</h2>
+        <p class="small" id="sitText">No streak. No task. No need to say anything.</p>
+        <button onclick="toggleSit()" id="sitBtn">Begin quiet company</button>
+      </div></div>
+    </section>
+  </main>
+
+  <footer class="composer" id="composer">
+    <div class="actions">
+      <button class="pill" onclick="quick('Hermes, I have gossip.')">💬 Gossip</button>
+      <button class="pill" onclick="hug()">🫂 Hug</button>
+      <button class="pill" onclick="openPage('profile')">🍯 Offer</button>
+      <button class="pill" onclick="startJourney()">🧳 Send Hermes out</button>
+      <button class="pill" onclick="openPage('sit')">🔥 Sit together</button>
+      <button class="pill" onclick="quick('Tell me something about Olympus.')">🏛️ Olympus</button>
+    </div>
+    <div class="entry">
+      <textarea id="message" rows="1" placeholder="Message Hermes about absolutely anything…"></textarea>
+      <button class="send" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="nav">
+      <button class="navbtn active" data-p="chat" onclick="openPage('chat')"><span>💬</span>Chat</button>
+      <button class="navbtn" data-p="olympus" onclick="openPage('olympus')"><span>🏛️</span>Olympus</button>
+      <button class="navbtn" data-p="gifts" onclick="openPage('gifts')"><span>🎁</span>Gifts</button>
+      <button class="navbtn" data-p="memories" onclick="openPage('memories')"><span>📜</span>Memory</button>
+      <button class="navbtn" data-p="world" onclick="openPage('world')"><span>🛤️</span>Roads</button>
+      <button class="navbtn" data-p="life" onclick="openPage('life')"><span class="lifeTabIcon">🏠</span>Life</button>
+      <button class="navbtn" data-p="profile" onclick="openPage('profile')"><span>🪽</span>Hermes</button>
+    </div>
+  </footer>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+const DEFAULT = {
+  profile:{name:"",endearment:""},
+  world:{mood:"mischievous",location:"Olympus",activity:"sorting messages and pretending it counts as rest",gossip:""},
+  relationship:{familiarity:12,trust:8,affection:14,playfulness:16,hospitality:5},
+  memories:["You and Hermes have begun keeping each other company."],
+  gifts:[{name:"Small bronze coin",story:"Hermes put it beside you without explanation. 'For luck.'"}],
+  offerings:{Bread:0,Olives:0,Honey:0,Grapes:0,Cheese:0,Milk:0,Figs:0},
+  history:[{role:"assistant",text:"There you are. I was beginning to wonder whether I'd have to come looking for you. 🪽"}],
+  sitCount:0,
+  life:{
+    room:"Hermes’ Room",x:2,y:6,hermesX:6,hermesY:4,
+    minute:480,day:1,
+    quests:[
+      {id:"figs",text:"Bring figs to the kitchen",done:false},
+      {id:"terrace",text:"Sit with Hermes on the terrace",done:false},
+      {id:"message",text:"Carry a note to the courtyard table",done:false}
+    ],
+    roomVisits:{},
+    coins:12,
+    outfit:"Travel tunic",
+    wardrobe:["Travel tunic","Soft house chiton","Warm cloak"],
+    inventory:{Figs:2,Bread:1,Olives:1},
+    events:[],
+    hermesRoutineIndex:0,
+    ambientNpc:null,
+    cooking:{recipe:null,step:0,meals:[]},
+    initiative:{text:"",kind:"",expires:0},
+    work:{observed:0,kisses:0,lastKiss:0},
+    travel:{
+      place:"Olympus",
+      withHermes:true,
+      log:[],
+      forage:{},
+      visits:{}
+    }
+  }
+};
+let state = load();
+let busy=false, sitTimer=null, sitIndex=0;
+const idleLines=[
+  "Hermes is sorting through his satchel.",
+  "Hermes has gone quiet, one ankle crossed over the other.",
+  "Somewhere nearby, a fire gives a soft little crack.",
+  "Hermes rolls a coin over his knuckles.",
+  "He seems perfectly content not to fill the silence.",
+  "Hermes nudges a fig in your direction without comment."
+];
+const godData=[
+  ["☀️ Apollo","Beloved, talented, exasperating brother."],
+  ["🌙 Artemis","Hard to fool. Hermes respects the challenge."],
+  ["🦉 Athena","A different species of clever."],
+  ["🔥 Hestia","The person around whom he actually settles."],
+  ["⚡ Zeus","Father, king, employer, administrative emergency."]
+];
+
+function load(){try{return Object.assign(structuredClone(DEFAULT),JSON.parse(localStorage.getItem("hermesState")||"{}"));}catch{return structuredClone(DEFAULT)}}
+function save(){localStorage.setItem("hermesState",JSON.stringify(state));render();}
+function clamp(n){return Math.max(0,Math.min(100,n||0))}
+function toast(t){let e=document.getElementById("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1800)}
+function openPage(id){
+  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
+  document.querySelectorAll(".navbtn").forEach(x=>x.classList.toggle("active",x.dataset.p===id));
+  document.getElementById("composer").style.display = id==="sit" ? "none":"block";
+  render();
+}
+
+const interruptions = [
+  {god:"Apollo",icon:"☀️",text:"Apollo has entered the conversation uninvited.",line:"Hermes. Have you seen my— actually, never mind. I don't trust that look on your face."},
+  {god:"Artemis",icon:"🌙",text:"Artemis passes through with a deeply unimpressed expression.",line:"If he says this was 'an accident,' it wasn't."},
+  {god:"Athena",icon:"🦉",text:"Athena pauses just long enough to inspect the situation.",line:"I am choosing not to ask."},
+  {god:"Hestia",icon:"🔥",text:"Hestia appears with something warm to eat.",line:"Both of you, eat before this becomes unnecessarily dramatic."},
+  {god:"Zeus",icon:"⚡",text:"Zeus calls for Hermes from somewhere off-screen.",line:"Hermes."}
+];
+const destinations = [
+  ["Corinth","deliver a sealed message","Sea-polished pebble","🪨"],
+  ["Thebes","carry a merchant's letter","Blue glass bead","🔵"],
+  ["Argos","check a boundary dispute","Olive twig","🌿"],
+  ["Delphi","deliver something Apollo insists is urgent","Tiny bell","🔔"],
+  ["A harbour below Olympus","meet a shipmaster","Little shell","🐚"],
+  ["A mountain road","guide a lost traveller","Feather","🪶"]
+];
+function showNotice(t){
+  const n=document.getElementById("notice");n.textContent=t;n.classList.add("show");
+  setTimeout(()=>n.classList.remove("show"),2600);
+}
+function moodEmoji(m=""){
+  m=m.toLowerCase();
+  if(m.includes("tired"))return "😴";
+  if(m.includes("gentle")||m.includes("soft"))return "🤍";
+  if(m.includes("misch")||m.includes("play"))return "😏";
+  if(m.includes("annoy"))return "🙄";
+  if(m.includes("happy")||m.includes("bright"))return "☀️";
+  if(m.includes("busy"))return "💨";
+  return "🪽";
+}
+function isNight(){
+  const h=new Date().getHours(); return h>=19||h<6;
+}
+function checkJourney(){
+  if(state.journey?.away && Date.now()>=state.journey.returnAt){
+    state.journey.away=false;
+    const pick=destinations.find(x=>x[0]===state.journey.destination)||destinations[0];
+    const gift={name:pick[2],story:`Hermes brought this back from ${pick[0]}. "I saw it and thought you'd keep it."`};
+    state.gifts.push(gift);
+    state.satchel.push({name:gift.name,icon:pick[3],qty:1});
+    state.world.location="Olympus";
+    state.world.activity="just returned from "+pick[0];
+    state.world.mood="pleased";
+    state.history.push({role:"assistant",text:`I'm back. ${pick[0]} was exactly as cooperative as expected, which is to say not at all. I brought you something, though.`});
+    save();
+    showNotice(`Hermes has returned from ${pick[0]} 🪽`);
+  }
+}
+function maybeInterrupt(){
+  if(Date.now()-(state.lastInterruption||0)<180000)return;
+  if(Math.random()>0.08)return;
+  state.lastInterruption=Date.now();
+  const x=interruptions[Math.floor(Math.random()*interruptions.length)];
+  const box=document.getElementById("interrupt");
+  box.innerHTML=`<b>${x.icon} ${x.text}</b><div class=small style="margin-top:5px">${x.line}</div>`;
+  box.classList.add("show");
+  setTimeout(()=>box.classList.remove("show"),12000);
+  if(x.god==="Zeus"){
+    state.world.activity="pretending not to have heard Zeus";
+    state.world.mood="suspiciously innocent";
+  }
+  save();
+}
+function startJourney(){
+  if(state.journey?.away){showNotice(`Hermes is already away in ${state.journey.destination}.`);return}
+  const d=destinations[Math.floor(Math.random()*destinations.length)];
+  state.journey={away:true,returnAt:Date.now()+45000,destination:d[0],purpose:d[1]};
+  state.world.location=d[0];
+  state.world.activity=d[1];
+  state.world.mood="busy";
+  state.history.push({role:"assistant",text:`I've been summoned to ${d[0]} to ${d[1]}. If anyone asks, I left responsibly and without stealing anything.`});
+  save();openPage("chat");showNotice(`Hermes left for ${d[0]} 🪽`);
+}
+function satchelHtml(){
+  const items=state.satchel||[];
+  if(!items.length)return `<div class=empty>Suspiciously empty.</div>`;
+  return items.map(it=>`<div class=satchelItem><div class=satchelIcon>${it.icon||"🎒"}</div><div><b>${esc(it.name)}</b><div class=small>Quantity: ${it.qty||1}</div></div></div>`).join("");
+}
+
+
+
+
+const travelPlaces=[
+ {name:"Village Market",icon:"🏺",minutes:35,desc:"Canvas shades, baskets, pottery, bread, fruit, chatter and merchants who all seem to know Hermes.",find:["Figs","Ribbon","Coin"],event:"A merchant greets Hermes by name and immediately checks his inventory."},
+ {name:"Harbour",icon:"⛵",minutes:55,desc:"Salt air, ropes, gulls, sailors, amphorae and ships arriving from places you haven't seen.",find:["Shell","Blue glass","Feather"],event:"Hermes stops to exchange three pieces of news with a shipmaster."},
+ {name:"Olive Grove",icon:"🌿",minutes:40,desc:"Silver-green leaves, dry grass, cicadas and shade under old trees.",find:["Olive twig","Wildflowers","Olives"],event:"The road goes quiet enough that even Hermes stops talking for a minute."},
+ {name:"Roadside Tavern",icon:"🍞",minutes:45,desc:"A shaded little stopping place with bread, cheese, olives and travellers resting their feet.",find:["Bread","Story token","Fig"],event:"The tavern keeper slides Hermes food before he has even sat down."},
+ {name:"Hill Shrine",icon:"🕯️",minutes:50,desc:"A small peaceful sanctuary above the road, with offerings, stones and wind.",find:["Smooth stone","Flower","Red thread"],event:"Hermes becomes unusually quiet near the little boundary stones."},
+ {name:"Country Road",icon:"🐐",minutes:30,desc:"Dust, low walls, goats, fields, travellers and crossroads.",find:["Pebble","Herb","Lost button"],event:"Hermes gives directions to a traveller without breaking stride."}
+];
+const forageIcons={"Figs":"🫐","Ribbon":"🎀","Coin":"🪙","Shell":"🐚","Blue glass":"🔵","Feather":"🪶","Olive twig":"🌿","Wildflowers":"🌼","Olives":"🫒","Bread":"🍞","Story token":"📜","Fig":"🫐","Smooth stone":"🪨","Flower":"🌸","Red thread":"🧵","Pebble":"🪨","Herb":"🌱","Lost button":"🔘"};
+function travelState(){return lifeState().travel}
+function renderWorld(){
+ const t=travelState(), place=travelPlaces.find(x=>x.name===t.place);
+ document.getElementById("travelHere").innerHTML=t.place==="Olympus"?
+   `You are home on Olympus. Hermes is ${state.journey?.away?"currently away on divine business":"available to travel with you"}.`:
+   `<b>${esc(t.place)}</b><br>${esc(place?.desc||"")}<br><span class=tag>${t.withHermes?"🪽 Hermes is with you":"You are wandering alone"}</span>`;
+ document.getElementById("worldMap").innerHTML=travelPlaces.map(x=>`<div class=placeCard><b>${x.icon} ${x.name}</b><span class=small>${x.minutes} min away</span><br><button onclick="travelTo('${x.name}')">Go</button></div>`).join("");
+ const finds=place?.find||["Figs","Olive twig","Pebble"];
+ document.getElementById("forageGrid").innerHTML=finds.map(x=>`<button class=forage onclick="forage('${x}')">${forageIcons[x]||"✨"}<br>${esc(x)}</button>`).join("");
+ document.getElementById("travelLog").innerHTML=(t.log||[]).slice().reverse().slice(0,8).map(x=>`<div class=travelLog>${esc(x)}</div>`).join("")||`<div class=small>No journeys recorded yet.</div>`;
+}
+function travelTo(name){
+ const l=lifeState(),t=travelState(),p=travelPlaces.find(x=>x.name===name);if(!p)return;
+ if(state.journey?.away){showNotice("Hermes is away on an errand. You can still go alone.");t.withHermes=false}else t.withHermes=true;
+ l.minute+=p.minutes;if(l.minute>=1440){l.minute-=1440;l.day++}
+ t.place=name;t.visits[name]=(t.visits[name]||0)+1;
+ const companion=t.withHermes?"Hermes comes with you. ":"";
+ t.log.push(`Day ${l.day}: ${companion}${p.event}`);
+ addLifeEvent(`You travelled to ${name}${t.withHermes?" with Hermes":""}.`);
+ state.world.location=name;state.world.activity=t.withHermes?"wandering with you":"away from Olympus";
+ if(t.withHermes)state.relationship.familiarity=clamp(state.relationship.familiarity+1);
+ document.getElementById("lifeDialogue").textContent=p.event;
+ save();renderWorld();renderLife();showNotice(`${p.icon} Arrived at ${name}`);
+}
+function forage(item){
+ const t=travelState();if(t.place==="Olympus"){showNotice("Go somewhere below Olympus first.");return}
+ const key=item==="Fig"?"Figs":item;
+ t.forage[key]=(t.forage[key]||0)+1;
+ lifeState().inventory[key]=(lifeState().inventory[key]||0)+1;
+ const lines=[
+   `You found ${item.toLowerCase()}.`,
+   `Hermes spots ${item.toLowerCase()} before you do and points it out.`,
+   `You tuck ${item.toLowerCase()} away to bring home.`
+ ];
+ const line=t.withHermes?lines[1]:lines[Math.random()<.5?0:2];
+ t.log.push(line);lifeState().minute+=10;
+ if(item==="Coin")lifeState().coins+=1;
+ if(t.withHermes&&Math.random()<.2)state.relationship.playfulness=clamp(state.relationship.playfulness+1);
+ save();renderWorld();renderLife();showNotice(`${forageIcons[item]||"✨"} ${item} collected`);
+}
+function goHome(){
+ const l=lifeState(),t=travelState();
+ if(t.place==="Olympus"){showNotice("You're already home.");return}
+ const old=t.place;t.log.push(`Day ${l.day}: You returned home from ${old}.`);
+ t.place="Olympus";t.withHermes=!state.journey?.away;
+ l.room="Courtyard";l.x=2;l.y=6;l.minute+=35;
+ state.world.location="Olympus";state.world.activity="home again after travelling";
+ addLifeEvent(`You came home from ${old}.`);
+ if(l.minute%1440>=1140)state.relationship.trust=clamp(state.relationship.trust+1);
+ save();openPage("life");document.getElementById("lifeDialogue").textContent=`You come back through the Olympus courtyard after ${old}. ${t.withHermes?"Hermes drops his satchel with a satisfied little thump.":""}`;
+ showNotice("🏛️ Home again");
+}
+
+
+const recipes=[
+ {name:"Honeyed Figs",icon:"🍯",need:{Figs:1},steps:["Slice the figs","Drizzle honey","Arrange them on a little plate"],result:"Honeyed figs"},
+ {name:"Bread & Olives",icon:"🍞",need:{Bread:1,Olives:1},steps:["Tear the bread","Crush the olives lightly","Arrange the plate"],result:"Bread with olives"},
+ {name:"Fig & Cheese Plate",icon:"🫐",need:{Figs:1},steps:["Quarter the figs","Crumble the cheese","Arrange everything together"],result:"Fig and cheese plate"},
+ {name:"Warm Flatbread",icon:"🔥",need:{Bread:1},steps:["Brush the bread","Warm it by the hearth","Finish with herbs"],result:"Warm flatbread"}
+];
+const initiatives=[
+ {text:"Hermes wants to go down to the market with you.",kind:"market"},
+ {text:"Hermes has appeared with two figs and wants a snack.",kind:"snack"},
+ {text:"Hermes wants you to sit with him on the terrace for a while.",kind:"terrace"},
+ {text:"Hermes is about to start sorting messages and wants company while he works.",kind:"work"},
+ {text:"Hermes wants to walk down to the roadside shrine with you.",kind:"walk"}
+];
+function renderCooking(){
+ const l=lifeState(),c=l.cooking||{recipe:null,step:0,meals:[]};
+ document.getElementById("recipeRow").innerHTML=recipes.map(r=>`<button class=recipeBtn onclick="startCooking('${r.name.replaceAll("'","\\'")}')">${r.icon} ${r.name}</button>`).join("");
+ const area=document.getElementById("cookArea");
+ if(!c.recipe){area.innerHTML=`<div class=small>Pick something small to make. There are no timers and nothing can burn.</div>`;return}
+ const r=recipes.find(x=>x.name===c.recipe);if(!r){c.recipe=null;return}
+ area.innerHTML=`<div class=cookStation><b>${r.icon} ${r.name}</b>${r.steps.map((s,i)=>`<div class="cookStep ${i<c.step?"done":""}">${i<c.step?"✓":"○"} ${s}${i===c.step?`<button onclick="doCookStep()">Do it</button>`:""}</div>`).join("")}</div>`;
+}
+function canCook(r){
+ const inv=lifeState().inventory||{};
+ return Object.entries(r.need).every(([k,v])=>(inv[k]||0)>=v);
+}
+function startCooking(name){
+ const l=lifeState(),r=recipes.find(x=>x.name===name);if(!r)return;
+ if(!canCook(r)){showNotice("You need more ingredients. Market trip?");return}
+ l.cooking={recipe:name,step:0,meals:l.cooking?.meals||[]};
+ document.getElementById("lifeDialogue").textContent=`You start making ${name.toLowerCase()}. Hermes notices immediately.`;
+ save();renderCooking();
+}
+function doCookStep(){
+ const l=lifeState(),c=l.cooking,r=recipes.find(x=>x.name===c.recipe);if(!r)return;
+ c.step++;l.minute+=8;
+ if(c.step>=r.steps.length){
+   for(const [k,v] of Object.entries(r.need))l.inventory[k]=Math.max(0,(l.inventory[k]||0)-v);
+   c.meals.push(r.result);state.relationship.hospitality=clamp(state.relationship.hospitality+2);
+   state.relationship.affection=clamp(state.relationship.affection+1);
+   addLifeEvent(`You made ${r.result}. Hermes helped by hovering.`);
+   state.history.push({role:"assistant",text:`I saw that. Is that ${r.result.toLowerCase()}? Come here. I'm conducting quality control.`});
+   document.getElementById("lifeDialogue").textContent=`Finished: ${r.result}. Hermes is already reaching for some.`;
+   c.recipe=null;c.step=0;showNotice(`🍽️ ${r.result} ready`);
+ }
+ save();renderLife();
+}
+function maybeHermesInitiates(){
+ const l=lifeState(),i=l.initiative||{};
+ if(i.text && Date.now()<i.expires)return;
+ if(Math.random()>.16)return;
+ const pick=initiatives[Math.floor(Math.random()*initiatives.length)];
+ l.initiative={...pick,expires:Date.now()+240000};
+ addLifeEvent(`Hermes initiated: ${pick.text}`);
+ showNotice("🪽 Hermes has an idea");
+}
+function renderInitiative(){
+ const i=lifeState().initiative||{},box=document.getElementById("initiativeBox");
+ if(!i.text||Date.now()>i.expires){box.innerHTML=`<div class=small>Nothing right now. He is presumably accumulating ideas.</div>`;return}
+ box.innerHTML=`<div class=initiative>${esc(i.text)}<br><button onclick="acceptInitiative()">Go with him</button> <button onclick="declineInitiative()">Not now</button></div>`;
+}
+function acceptInitiative(){
+ const l=lifeState(),i=l.initiative;if(!i?.text)return;
+ const kind=i.kind;l.initiative={text:"",kind:"",expires:0};
+ state.relationship.affection=clamp(state.relationship.affection+1);
+ if(kind==="market"){openPage("world");travelTo("Village Market");}
+ else if(kind==="terrace"){l.room="Terrace";l.x=3;l.y=6;openPage("life");lifeSit();}
+ else if(kind==="walk"){openPage("world");travelTo("Hill Shrine");}
+ else if(kind==="work"){openPage("life");observeHermes();}
+ else {document.getElementById("lifeDialogue").textContent="Hermes sits down beside you with the figs. “Excellent decision.”";l.minute+=20;}
+ save();render();
+}
+function declineInitiative(){
+ const l=lifeState();l.initiative={text:"",kind:"",expires:0};
+ document.getElementById("lifeDialogue").textContent="Hermes shrugs easily. “Later, then.”";
+ save();renderInitiative();
+}
+function hermesWorkingNow(){
+ const r=currentRoutine();return ["Dawn messages","Road work","Errands"].includes(r.label);
+}
+function observeHermes(){
+ const l=lifeState();l.work.observed=(l.work.observed||0)+1;l.minute+=15;
+ const lines=[
+  "Hermes sorts tablets into several piles, changes his mind, and merges two of them.",
+  "He seals a message, checks the name twice, then tucks it into his satchel.",
+  "Hermes pauses over a tablet, scratches out three words, and rewrites the entire sentence.",
+  "A traveller’s route is traced with one finger across a little wax map.",
+  "He counts coins, writes something down, then counts them again because one has mysteriously moved."
+ ];
+ document.getElementById("workCaption").textContent=lines[l.work.observed%lines.length];
+ if(Math.random()<.65)blowKiss();
+ if(l.work.observed===3)state.memories.push("You sometimes sit quietly and watch Hermes work.");
+ state.relationship.trust=clamp(state.relationship.trust+0.5);
+ save();renderLife();
+}
+function blowKiss(){
+ const scene=document.getElementById("workScene"),k=document.createElement("span");
+ k.className="kiss";k.textContent="💋";k.style.left=(48+Math.random()*10)+"%";k.style.top=(43+Math.random()*8)+"%";scene.appendChild(k);
+ setTimeout(()=>k.remove(),1900);
+ lifeState().work.kisses=(lifeState().work.kisses||0)+1;
+ document.getElementById("workCaption").textContent="Hermes catches you watching, smiles, and blows you a kiss without stopping his work.";
+}
+function distractHermes(){
+ blowKiss();state.relationship.playfulness=clamp(state.relationship.playfulness+1);
+ document.getElementById("workCaption").textContent="“You are making this extremely difficult to do professionally.” Hermes is still smiling.";
+ addLifeEvent("You distracted Hermes while he was trying to work.");
+ save();
+}
+
+const dailyRoutine=[
+  {start:360,label:"Dawn messages",room:"Courtyard",activity:"sorting the first messages of the day"},
+  {start:480,label:"Breakfast",room:"Hearth & Kitchen",activity:"eating breakfast and bothering whoever is cooking"},
+  {start:570,label:"Road work",room:"Roadside Shrine",activity:"checking roads, travellers and boundaries"},
+  {start:720,label:"Midday return",room:"Terrace",activity:"taking an allegedly brief break"},
+  {start:840,label:"Errands",room:"Courtyard",activity:"dealing with divine correspondence"},
+  {start:1020,label:"Evening hearth",room:"Hearth & Kitchen",activity:"hovering around the evening meal"},
+  {start:1140,label:"Terrace",room:"Terrace",activity:"watching the roads darken below Olympus"},
+  {start:1260,label:"Bedtime-ish",room:"Hermes’ Room",activity:"putting away his satchel and absolutely not going straight to sleep"}
+];
+const ambientGods=[
+  {name:"Hestia",icon:"🔥",rooms:["Hearth & Kitchen"],line:"Hestia is tending the hearth."},
+  {name:"Apollo",icon:"☀️",rooms:["Courtyard","Terrace"],line:"Apollo has stopped by and is acting as though this is entirely his space."},
+  {name:"Artemis",icon:"🌙",rooms:["Courtyard","Roadside Shrine"],line:"Artemis passes through on her way elsewhere."},
+  {name:"Athena",icon:"🦉",rooms:["Courtyard"],line:"Athena is reading a tablet and ignoring the surrounding nonsense."}
+];
+const marketStock=[
+  {name:"Figs",icon:"🫐",price:2},
+  {name:"Bread",icon:"🍞",price:2},
+  {name:"Olives",icon:"🫒",price:1},
+  {name:"Blue ribbon",icon:"🎀",price:4,wear:"Blue ribbon"},
+  {name:"Fine cloak",icon:"🧥",price:7,wear:"Fine cloak"},
+  {name:"Little bronze pin",icon:"📌",price:3,wear:"Bronze pin"}
+];
+function currentRoutine(){
+  const l=lifeState(),m=l.minute%1440;
+  let r=dailyRoutine[dailyRoutine.length-1];
+  for(const x of dailyRoutine){if(m>=x.start)r=x}
+  return r;
+}
+function syncHermesRoutine(){
+  const l=lifeState();
+  if(state.journey?.away)return;
+  const r=currentRoutine();
+  if(l.room===r.room){
+    const room=lifeRooms[l.room];
+    if(room)room.hermes=room.hermes||[6,4];
+  }
+  state.world.location=r.room;
+  state.world.activity=r.activity;
+}
+function maybeAmbientGod(){
+  const l=lifeState();
+  if(Math.random()>.18){l.ambientNpc=null;return}
+  const choices=ambientGods.filter(g=>g.rooms.includes(l.room));
+  l.ambientNpc=choices.length?choices[Math.floor(Math.random()*choices.length)]:null;
+}
+function renderAmbientNpc(){
+  const canvas=document.getElementById("lifeCanvas");
+  canvas.querySelectorAll(".ambientNpc,.npcLabel").forEach(x=>x.remove());
+  const g=lifeState().ambientNpc;if(!g)return;
+  const d=document.createElement("div");d.className="npc ambientNpc";d.textContent=g.icon;d.style.left="78%";d.style.top="16%";canvas.appendChild(d);
+  const lab=document.createElement("div");lab.className="npcLabel";lab.textContent=g.name;lab.style.left="78%";lab.style.top="16%";canvas.appendChild(lab);
+}
+function addLifeEvent(t){
+  const l=lifeState();l.events.unshift({text:t,day:l.day,time:l.minute});
+  l.events=l.events.slice(0,8);
+}
+function renderRoutine(){
+  const r=currentRoutine();
+  document.getElementById("routineStrip").innerHTML=dailyRoutine.map(x=>`<span class="routineChip ${x===r?"now":""}">${x.label}</span>`).join("");
+  document.getElementById("lifeEvents").innerHTML=(lifeState().events||[]).slice(0,4).map(e=>`<div class=lifeEvent>${esc(e.text)}</div>`).join("")||`<div class=small style="margin-top:8px">A suspiciously peaceful day so far.</div>`;
+}
+function renderWardrobe(){
+  const l=lifeState();
+  document.getElementById("personalInventory").innerHTML="<b>Bag:</b> "+Object.entries(l.inventory||{}).map(([k,v])=>`${esc(k)} ×${v}`).join(" · ");
+  document.getElementById("wardrobe").innerHTML=(l.wardrobe||[]).map(x=>`<div class=cloth>${x===l.outfit?"✓ ":""}${esc(x)}<br><button onclick="wear('${x.replaceAll("'","\\'")}')">Wear</button></div>`).join("");
+}
+function wear(x){
+  const l=lifeState();l.outfit=x;addLifeEvent(`You changed into ${x}.`);
+  document.getElementById("lifeDialogue").textContent=`Hermes glances over. “${x}? I approve.”`;
+  lifeTick(10);
+}
+function renderMarket(){
+  const l=lifeState();document.getElementById("coins").textContent=l.coins||0;
+  document.getElementById("market").innerHTML=marketStock.map(x=>`<div class=marketRow><span>${x.icon} ${esc(x.name)}</span><span><span class=coin>${x.price} coins</span> <button class=pill onclick="buyItem('${x.name.replaceAll("'","\\'")}')">Buy</button></span></div>`).join("");
+}
+function buyItem(name){
+  const l=lifeState(),it=marketStock.find(x=>x.name===name);if(!it)return;
+  if((l.coins||0)<it.price){showNotice("Not enough coins.");return}
+  l.coins-=it.price;
+  if(it.wear){if(!l.wardrobe.includes(it.wear))l.wardrobe.push(it.wear)}
+  else l.inventory[it.name]=(l.inventory[it.name]||0)+1;
+  addLifeEvent(`Bought ${it.name} at the market.`);
+  state.relationship.playfulness=clamp(state.relationship.playfulness+1);
+  save();renderLife();showNotice(`${it.name} acquired`);
+}
+function maybeLifeEvent(){
+  const l=lifeState();
+  if(Math.random()>.13)return;
+  const events=[
+    "A breeze sends three loose message scraps skittering across the courtyard. Hermes catches two and steps on the third.",
+    "Someone downstairs is baking bread. Hermes notices before anybody else does.",
+    "A traveller leaves a small stone at the roadside shrine.",
+    "Apollo and Hermes can be heard disagreeing about something profoundly unimportant.",
+    "Hestia has quietly put out an extra bowl at the hearth.",
+    "Hermes finds a coin he insists he had forgotten about.",
+    "A bird lands on the terrace rail and immediately regrets attracting Hermes’ attention."
+  ];
+  addLifeEvent(events[Math.floor(Math.random()*events.length)]);
+}
+
+const lifeRooms = {
+  "Hermes’ Room":{
+    desc:"A small bright room with a low bed, travel cloak, sandals, wax tablets and far too many little objects.",
+    hermes:[6,4],
+    objects:[
+      {x:2,y:2,e:"🛏️",name:"bed",say:"Hermes’ bed is neat in the highly suspicious way of someone who simply never makes it."},
+      {x:7,y:2,e:"🎒",name:"satchel",say:"The satchel looks capable of containing either three coins or an entire diplomatic crisis."},
+      {x:4,y:7,e:"🪶",name:"writing desk",say:"Wax tablets, stylus, scraps of messages, and one doodle Hermes would deny making."},
+      {x:8,y:7,e:"👡",name:"sandals",say:"Winged sandals. Naturally placed where they can be grabbed in half a second."}
+    ]
+  },
+  "Hearth & Kitchen":{
+    desc:"Warm bread, olives, herbs, bowls, bronze utensils and Hestia’s steady fire.",
+    hermes:[7,6],
+    objects:[
+      {x:2,y:2,e:"🔥",name:"hearth",say:"The hearth is warm and quiet. Hermes becomes noticeably less restless here."},
+      {x:7,y:2,e:"🍞",name:"bread",say:"Fresh bread. Hermes has already torn off a corner."},
+      {x:3,y:7,e:"🫒",name:"olives",say:"A bowl of olives. Perfectly ordinary. Therefore Hermes is stealing exactly one."},
+      {x:8,y:7,e:"🫐",name:"figs",say:"A little dish of figs. Important supplies."}
+    ]
+  },
+  "Terrace":{
+    desc:"Open air above the slopes, pale stone, cushions, distant roads and enormous sky.",
+    hermes:[6,6],
+    objects:[
+      {x:2,y:2,e:"☁️",name:"view",say:"Roads thread away below Olympus. Hermes can name more of them than seems reasonable."},
+      {x:7,y:2,e:"🪑",name:"bench",say:"A stone bench warmed by the sun."},
+      {x:3,y:7,e:"🌿",name:"olive tree",say:"Leaves flicker silver-green in the breeze."},
+      {x:8,y:7,e:"🕊️",name:"bird",say:"The bird watches Hermes with the wary expression of someone familiar with him."}
+    ]
+  },
+  "Courtyard":{
+    desc:"A little marble courtyard where messages arrive, gods pass through, and Hermes is constantly being intercepted.",
+    hermes:[5,3],
+    objects:[
+      {x:2,y:2,e:"📜",name:"message table",say:"A pile of tablets and sealed notes. This is somehow considered organised."},
+      {x:8,y:2,e:"🏺",name:"amphora",say:"An amphora of water sits in the shade."},
+      {x:2,y:7,e:"🌸",name:"flowers",say:"Small flowers have forced their way between the stones."},
+      {x:8,y:7,e:"🚪",name:"road gate",say:"Beyond the gate: roads, shrines, travellers, markets, errands."}
+    ]
+  },
+  "Roadside Shrine":{
+    desc:"A quiet road below Olympus with a small herm, stones, dust, cicadas and passing travellers.",
+    hermes:[7,4],
+    objects:[
+      {x:2,y:2,e:"🗿",name:"herm",say:"A roadside herm marks the boundary and the road. Hermes gives it an approving glance."},
+      {x:7,y:2,e:"🪨",name:"cairn",say:"Small stones stacked by travellers."},
+      {x:2,y:7,e:"🌾",name:"grass",say:"Dry grass bends in the warm air."},
+      {x:8,y:7,e:"🧺",name:"traveller basket",say:"Someone has left a basket beside the road for a moment."}
+    ]
+  }
+};
+const roomOrder=Object.keys(lifeRooms);
+function lifeState(){
+  if(!state.life) state.life=structuredClone(DEFAULT.life);
+  if(!state.life.roomVisits) state.life.roomVisits={};
+  return state.life;
+}
+function lifePhase(){
+  const m=lifeState().minute%1440;
+  if(m<360)return "Night";
+  if(m<720)return "Morning";
+  if(m<1020)return "Afternoon";
+  if(m<1260)return "Evening";
+  return "Night";
+}
+function lifeClock(){
+  const l=lifeState(),m=l.minute%1440,h=Math.floor(m/60),mm=m%60;
+  return `${lifePhase()} · ${String(h).padStart(2,"0")}:${String(mm).padStart(2,"0")} · Day ${l.day}`;
+}
+function renderLife(){
+  const l=lifeState(), room=lifeRooms[l.room]||lifeRooms[roomOrder[0]];
+  document.getElementById("roomTitle").textContent=l.room;
+  document.getElementById("roomDesc").textContent=room.desc;
+  document.getElementById("lifeTime").textContent=lifeClock();
+  const canvas=document.getElementById("lifeCanvas");
+  canvas.querySelectorAll(".obj").forEach(x=>x.remove());
+  room.objects.forEach(o=>{
+    const d=document.createElement("div");d.className="obj";d.textContent=o.e;d.title=o.name;
+    d.style.left=(o.x*10+1)+"%";d.style.top=(o.y*10+1)+"%";canvas.appendChild(d);
+  });
+  const p=document.getElementById("player"),h=document.getElementById("hermesNpc");
+  p.style.left=(l.x*10+1)+"%";p.style.top=(l.y*10+1)+"%";
+  const routine=currentRoutine();
+  let hp=room.hermes||[6,4];
+  if(!state.journey?.away && routine.room===l.room){
+    const wander=Math.floor((l.minute/10)%3)-1;
+    hp=[Math.max(2,Math.min(7,hp[0]+wander)),hp[1]];
+  }
+  if(state.journey?.away) hp=[8,8];
+  l.hermesX=hp[0];l.hermesY=hp[1];
+  h.style.left=(hp[0]*10+1)+"%";h.style.top=(hp[1]*10+1)+"%";
+  document.getElementById("questList").innerHTML=(l.quests||[]).map(q=>`<div class="quest ${q.done?"done":""}">${q.done?"✓":"○"} ${esc(q.text)}</div>`).join("");
+  renderAmbientNpc();renderRoutine();renderWardrobe();renderMarket();renderCooking();renderInitiative();
+}
+function lifeTick(n=5){
+  const l=lifeState(),oldPhase=lifePhase();l.minute+=n;
+  if(l.minute>=1440){l.minute-=1440;l.day++;addLifeEvent(`Day ${l.day} begins on Olympus.`)}
+  syncHermesRoutine();maybeLifeEvent();maybeHermesInitiates();
+  if(oldPhase!==lifePhase())maybeAmbientGod();
+  renderLife();save();
+}
+function movePlayer(dx,dy){
+  const l=lifeState();
+  l.x=Math.max(1,Math.min(8,l.x+dx));l.y=Math.max(1,Math.min(8,l.y+dy));
+  lifeTick(5);
+  const dist=Math.abs(l.x-l.hermesX)+Math.abs(l.y-l.hermesY);
+  if(dist<=1)document.getElementById("lifeDialogue").textContent="Hermes glances over. “Hi.”";
+  else document.getElementById("lifeDialogue").textContent="You wander a little farther through "+l.room+".";
+}
+function nearestObject(){
+  const l=lifeState(),room=lifeRooms[l.room],all=room.objects||[];
+  let best=null,bd=999;
+  for(const o of all){const d=Math.abs(l.x-o.x)+Math.abs(l.y-o.y);if(d<bd){bd=d;best=o}}
+  return bd<=2?best:null;
+}
+function lifeInteract(){
+  const l=lifeState(),g=l.ambientNpc;
+  if(g && l.x>=6 && l.y<=4){
+    document.getElementById("lifeDialogue").textContent=g.line;
+    addLifeEvent(`You crossed paths with ${g.name}.`);
+    lifeTick(10);return;
+  }
+  const obj=nearestObject();
+  if(obj){
+    document.getElementById("lifeDialogue").textContent=obj.say;
+    if(obj.name==="figs"&&l.room==="Hearth & Kitchen"){
+      const q=l.quests.find(q=>q.id==="figs");if(q&&!q.done){q.done=true;state.relationship.hospitality=clamp(state.relationship.hospitality+2);showNotice("Errand complete: figs delivered")}
+    }
+    if(obj.name==="message table"&&l.room==="Courtyard"){
+      const q=l.quests.find(q=>q.id==="message");if(q&&!q.done){q.done=true;state.relationship.trust=clamp(state.relationship.trust+1);showNotice("Errand complete: note delivered")}
+    }
+    lifeTick(10);return
+  }
+  const d=Math.abs(l.x-l.hermesX)+Math.abs(l.y-l.hermesY);
+  if(d<=2){lifeTalk();return}
+  document.getElementById("lifeDialogue").textContent="Nothing here needs your attention. Which is probably why Hermes likes this corner.";
+}
+function lifeTalk(){
+  const l=lifeState(),phase=lifePhase();
+  const lines={
+    "Hermes’ Room":"Hermes looks up from a wax tablet. “You can stay. I wasn't doing anything dignified.”",
+    "Hearth & Kitchen":"Hermes is already eating something. “I was going to share.”",
+    "Terrace":"Hermes shifts over to make room. “Look at the roads from here.”",
+    "Courtyard":"Hermes lowers his voice. “If Zeus asks, you haven't seen me.”",
+    "Roadside Shrine":"Hermes glances down the road. “Best place to think is somewhere you're allowed to leave.”"
+  };
+  document.getElementById("lifeDialogue").textContent=lines[l.room]||"Hermes smiles.";
+  state.relationship.familiarity=clamp(state.relationship.familiarity+1);
+  if(phase==="Night")state.relationship.trust=clamp(state.relationship.trust+1);
+  lifeTick(10);
+}
+function lifeSit(){
+  const l=lifeState();
+  document.getElementById("lifeDialogue").textContent=
+    l.room==="Terrace"?"You sit together above the roads. Hermes is quiet for once.":"You sit for a while. Hermes remains nearby without demanding conversation.";
+  if(l.room==="Terrace"){const q=l.quests.find(q=>q.id==="terrace");if(q&&!q.done){q.done=true;state.relationship.affection=clamp(state.relationship.affection+2);showNotice("Errand complete: terrace time")}}
+  state.relationship.trust=clamp(state.relationship.trust+1);lifeTick(30);
+}
+function lifeErrand(){
+  const undone=lifeState().quests.filter(q=>!q.done);
+  if(!undone.length){document.getElementById("lifeDialogue").textContent="Hermes checks the tablets. “Nothing urgent. Horrifying, I know.”";return}
+  const q=undone[0];
+  const hints={
+    figs:"Kitchen. There are figs on the far side.",
+    terrace:"Terrace. Just sit with him for a while.",
+    message:"Courtyard. Find the message table."
+  };
+  document.getElementById("lifeDialogue").textContent=`Hermes taps the task with his stylus. “${hints[q.id]||q.text}”`;
+}
+function lifeChangeRoom(){
+  const l=lifeState(),i=roomOrder.indexOf(l.room),next=roomOrder[(i+1)%roomOrder.length];
+  l.room=next;l.x=2;l.y=6;l.roomVisits[next]=(l.roomVisits[next]||0)+1;maybeAmbientGod();
+  state.world.location=next;
+  state.world.activity="spending time with you in "+next;
+  document.getElementById("lifeDialogue").textContent=`You step into ${next}.`;
+  lifeTick(15);
+}
+document.addEventListener("keydown",e=>{
+  if(!document.getElementById("life").classList.contains("active"))return;
+  const map={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+  if(map[e.key]){e.preventDefault();movePlayer(...map[e.key])}
+});
+
+function render(){
+  checkJourney();
+  const app=document.getElementById("appRoot");
+  app.classList.toggle("night",isNight());
+  document.getElementById("portraitMood").textContent=moodEmoji(state.world.mood);
+  document.getElementById("avatar").classList.toggle("busy",!!state.journey?.away);
+  document.getElementById("status").textContent=`${state.world.location} · ${state.world.activity}`;
+  const log=document.getElementById("chatlog"); log.innerHTML="";
+  state.history.slice(-80).forEach(m=>{
+    let d=document.createElement("div"); d.className="bubble "+(m.role==="user"?"user":"hermes"); d.textContent=m.text; log.appendChild(d);
+  });
+  setTimeout(()=>{document.getElementById("main").scrollTop=document.getElementById("main").scrollHeight},30);
+  document.getElementById("worldNow").innerHTML=`<span class=tag>📍 ${esc(state.world.location)}</span><span class=tag>🎭 ${esc(state.world.mood)}</span><p class=small>${esc(state.world.activity)}</p>`;
+  document.getElementById("gossip").textContent=state.world.gossip||"Nothing scandalous enough to report. Suspicious.";
+  document.getElementById("gods").innerHTML=godData.map(g=>`<div class=god><b>${g[0]}</b><div class=small>${g[1]}</div></div>`).join("");
+  document.getElementById("giftList").innerHTML=state.gifts.length?state.gifts.slice().reverse().map(g=>`<div class=card><h3>${esc(g.name)}</h3><div class=small>${esc(g.story)}</div></div>`).join(""):`<div class=empty>No treasures yet.</div>`;
+  document.getElementById("memoryList").innerHTML=state.memories.length?state.memories.slice().reverse().map(m=>`<div class=memory>${esc(m)}</div>`).join(""):`<div class=empty>Nothing recorded yet.</div>`;
+  document.getElementById("relationship").innerHTML=Object.entries(state.relationship).map(([k,v])=>`<div class=stat><b>${cap(k)}</b><span>${clamp(v)}%</span><div class=meter><i style="width:${clamp(v)}%"></i></div></div>`).join("");
+  document.getElementById("relationship").className="stats";
+  document.getElementById("satchelList").innerHTML=satchelHtml();document.getElementById("satchelCount").textContent=(state.satchel||[]).reduce((a,b)=>a+(b.qty||1),0);
+  document.getElementById("profileState").innerHTML=`<div class=stats><div class=stat><b>Mood</b><span>${esc(state.world.mood)}</span></div><div class=stat><b>Location</b><span>${esc(state.world.location)}</span></div><div class=stat style="grid-column:1/-1"><b>Current task</b><span>${esc(state.world.activity)}</span></div></div>`;
+  document.getElementById("offerings").innerHTML=Object.entries(state.offerings).map(([x,n])=>`<div class=offer>${foodEmoji(x)} <b>${x}</b><div class=small>given ${n}×</div><button onclick="offer('${x}')">Give</button></div>`).join("");
+  renderLife();renderWorld();
+  document.getElementById("userName").value=state.profile.name||"";
+  document.getElementById("endearment").value=state.profile.endearment||"";
+}
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function foodEmoji(x){return ({Bread:"🍞",Olives:"🫒",Honey:"🍯",Grapes:"🍇",Cheese:"🧀",Milk:"🥛",Figs:"🫐"})[x]||"🍽️"}
+function saveProfile(){state.profile.name=document.getElementById("userName").value.trim();state.profile.endearment=document.getElementById("endearment").value.trim();save();toast("Hermes remembers.");}
+function resetApp(){if(confirm("Erase chat, gifts, offerings and Hermes' saved memories?")){state=structuredClone(DEFAULT);save();openPage("chat");toast("A clean wax tablet.");}}
+function quick(t){document.getElementById("message").value=t;sendMessage();}
+function addAssistant(t){state.history.push({role:"assistant",text:t});save();}
+function hug(){
+  state.relationship.affection=clamp(state.relationship.affection+1);
+  state.relationship.trust=clamp(state.relationship.trust+(Math.random()<.25?1:0));
+  state.history.push({role:"user",text:"*hugs Hermes*"});
+  let a=state.relationship.affection;
+  addAssistant(a>55?"*Hermes immediately folds you into his arms.* There. I was keeping that hug anyway.":"*Hermes blinks, then opens an arm and draws you in.* All right. You're staying here for a minute.");
+  openPage("chat");
+}
+function offer(x){
+  state.offerings[x]=(state.offerings[x]||0)+1;
+  state.relationship.hospitality=clamp(state.relationship.hospitality+1);
+  state.relationship.affection=clamp(state.relationship.affection+(Math.random()<.35?1:0));
+  const lines={
+    Honey:"Oh, you do love me.",
+    Figs:"Now this is excellent diplomacy.",
+    Bread:"*Hermes tears off a piece immediately.* Sensible. Reliable. I approve.",
+    Olives:"Perfect. Put them here before Apollo develops an opinion.",
+    Grapes:"You've saved me from having to walk all the way to the table. A sacred act.",
+    Cheese:"I knew there was a reason I liked visiting you.",
+    Milk:"For me? All right, that's rather sweet."
+  };
+  state.history.push({role:"user",text:`*offers Hermes ${x.toLowerCase()}*`});
+  state.history.push({role:"assistant",text:lines[x]||"For me? Thank you."});
+  if(state.offerings[x]===3) state.memories.push(`You have a habit of giving Hermes ${x.toLowerCase()}.`);
+  save();toast(`${x} given to Hermes`);openPage("chat");
+}
+function toggleSit(){
+  const btn=document.getElementById("sitBtn"), txt=document.getElementById("sitText");
+  if(sitTimer){clearInterval(sitTimer);sitTimer=null;btn.textContent="Begin quiet company";txt.textContent="No streak. No task. No need to say anything.";return}
+  state.sitCount=(state.sitCount||0)+1;state.relationship.trust=clamp(state.relationship.trust+1);save();
+  btn.textContent="End quiet company";txt.textContent="Hermes settles nearby. Nothing is required of you.";
+  sitIndex=0;
+  sitTimer=setInterval(()=>{txt.textContent=idleLines[sitIndex++%idleLines.length]},8500);
+}
+async function sendMessage(){
+  if(busy)return;
+  const box=document.getElementById("message"), message=box.value.trim();if(!message)return;
+  box.value=""; autoGrow();
+  state.history.push({role:"user",text:message}); state.relationship.familiarity=clamp(state.relationship.familiarity+0.2); save(); openPage("chat");
+  busy=true;document.getElementById("typing").classList.add("show");
+  try{
+    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,state,history:state.history.slice(-24)})});
+    const data=await r.json(); if(!r.ok) throw new Error(data.error||"No reply");
+    state.history.push({role:"assistant",text:data.reply||"..."});
+    if(Array.isArray(data.memory_add)) data.memory_add.slice(0,3).forEach(m=>{if(m&&!state.memories.includes(m))state.memories.push(m)});
+    if(data.mood) state.world.mood=data.mood;
+    if(data.location) state.world.location=data.location;
+    if(data.activity) state.world.activity=data.activity;
+    if(typeof data.gossip==="string"&&data.gossip)state.world.gossip=data.gossip;
+    if(data.gift?.name){state.gifts.push(data.gift);toast(`Hermes brought you: ${data.gift.name}`)}
+    const d=data.relationship_delta||{};for(const k of Object.keys(state.relationship))state.relationship[k]=clamp(Number(state.relationship[k]||0)+Number(d[k]||0));
+    save();
+    if(data.demo) toast("Demo mode · connect API for full intelligence");
+  }catch(e){
+    state.history.push({role:"assistant",text:"*Hermes looks at the message, then at the road.* Something has gone wrong with the messenger route. Try me again in a moment."});save();console.error(e)
+  }finally{busy=false;document.getElementById("typing").classList.remove("show")}
+}
+const msg=document.getElementById("message");
+function autoGrow(){msg.style.height="auto";msg.style.height=Math.min(msg.scrollHeight,120)+"px"}
+msg.addEventListener("input",autoGrow);
+msg.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}});
+syncHermesRoutine();maybeAmbientGod();render();
+setInterval(()=>{checkJourney();maybeInterrupt();maybeHermesInitiates();render()},15000);
+setInterval(()=>{if(document.getElementById("life").classList.contains("active")){lifeTick(5)}},30000);
+</script>
+</body>
+</html>
